@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080f1d">
+<title>SPORTS ANALYTICS</title>
+<style>
+:root{color-scheme:dark;--bg:#080f1d;--panel:#111d30;--line:#243650;--muted:#8da2bd;--green:#37e5a0;--blue:#3988ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f3f7ff;font-family:Arial,sans-serif}
+header{padding:24px 18px;background:linear-gradient(120deg,#102b4c,#10182b);border-bottom:1px solid var(--line)}
+.brand{font-size:22px;font-weight:900;letter-spacing:1.5px}
+.brand span{color:var(--green)}
+header p{color:#a8bad1;font-size:13px;margin:8px 0 0}
+main{max-width:850px;margin:auto;padding:18px}
+h2{font-size:16px;margin:25px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.card,.panel,.match{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}
+.card small{font-size:10px;color:var(--muted);font-weight:bold}
+.card strong{display:block;font-size:25px;margin-top:8px}
+.green{color:var(--green)}
+button,input,textarea{font:inherit}
+button{border:0;border-radius:9px;padding:12px 14px;background:var(--green);color:#071a16;font-weight:bold;cursor:pointer}
+button.secondary{background:#243c5d;color:white}
+button.danger{background:#542a38;color:#ffdce4}
+button:disabled{opacity:.5}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.toolbar button{flex:1}
+#status{font-size:11px;color:var(--muted);margin-top:10px}
+input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#091426;color:white;margin:6px 0 13px}
+label{font-size:12px;color:#b6c6da}
+.match{margin:10px 0}
+.match.live{border-color:#d94b65}
+.league{font-size:11px;color:var(--green);font-weight:bold}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font-size:15px;font-weight:bold;margin:16px 0}
+.teams span:last-child{text-align:right}
+.score{font-size:20px;white-space:nowrap}
+.info{font-size:11px;color:var(--muted)}
+.tag{display:inline-block;font-size:10px;padding:5px 8px;border-radius:20px;background:#253b58;color:#cbdcff}
+.tag.live{background:#592638;color:#ffb7c7}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{font-size:11px;padding:9px}
+.empty{text-align:center;padding:25px;color:var(--muted);background:var(--panel);border-radius:12px}
+.gridform{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.gridform .full{grid-column:1/-1}
+footer{text-align:center;padding:28px;color:#657b96;font-size:11px}
+@media(max-width:480px){main{padding:13px}.cards{grid-template-columns:repeat(2,1fr)}.card{padding:12px}.card strong{font-size:23px}.teams{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">SPORTS <span>ANALYTICS</span></div>
+ <p>Central de partidas, placares e estatísticas do futebol</p>
+</header>
+<main>
+ <h2>Visão geral</h2>
+ <div class="cards">
+  <div class="card"><small>TOTAL DE JOGOS</small><strong id="total">0</strong></div>
+  <div class="card"><small>AGENDADOS</small><strong id="agendados">0</strong></div>
+  <div class="card"><small>AO VIVO</small><strong class="green" id="aoVivo">0</strong></div>
+  <div class="card"><small>FINALIZADOS</small><strong id="finalizados">0</strong></div>
+ </div>
+
+ <h2>Central de atualização</h2>
+ <div class="panel">
+  <div class="toolbar">
+   <button id="atualizar" onclick="atualizar()">↻ Buscar partidas agora</button>
+   <button class="secondary" onclick="carregar()">Atualizar painel</button>
+  </div>
+  <div id="status">Conectando à fonte de futebol...</div>
+ </div>
+
+ <h2>Adicionar partida manualmente</h2>
+ <div class="panel">
+  <form id="form" class="gridform">
+   <div><label>Time da casa</label><input name="casa" required placeholder="Flamengo"></div>
+   <div><label>Time visitante</label><input name="fora" required placeholder="Palmeiras"></div>
+   <div class="full"><label>Campeonato</label><input name="campeonato" required placeholder="Brasileirão"></div>
+   <div><label>Data</label><input name="data" type="date" required></div>
+   <div><label>Horário</label><input name="hora" type="time" required></div>
+   <div class="full"><label>Observações</label><textarea name="analise" rows="2" placeholder="Anotações da partida"></textarea></div>
+   <div class="full"><button type="submit">+ Cadastrar partida</button></div>
+  </form>
+ </div>
+
+ <h2>Partidas</h2>
+ <input id="busca" placeholder="Pesquisar time ou campeonato..." oninput="renderizar()">
+ <div id="jogos"><div class="empty">Carregando partidas...</div></div>
+</main>
+<footer>SPORTS ANALYTICS · Dados externos sujeitos à disponibilidade da fonte.</footer>
+<script>
+const $ = id => document.getElementById(id);
+let lista = [];
+
+function esc(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function carregar(){
+ try{
+  const [rj,rs,rt] = await Promise.all([
+   fetch('/api/jogos'),fetch('/api/dashboard'),fetch('/api/status')
+  ]);
+  if(!rj.ok||!rs.ok||!rt.ok)throw new Error('Falha ao consultar servidor');
+  lista=await rj.json();
+  const stats=await rs.json();
+  const status=await rt.json();
+  $('total').textContent=stats.total;
+  $('agendados').textContent=stats.agendados;
+  $('aoVivo').textContent=stats.aoVivo;
+  $('finalizados').textContent=stats.finalizados;
+  $('status').textContent=status.erro
+   ? 'Falha na fonte: '+status.erro
+   : 'Fonte: ESPN · Atualização automática a cada 5 minutos · Última consulta: '+(status.ultimaAtualizacao?new Date(status.ultimaAtualizacao).toLocaleTimeString('pt-BR'):'aguardando primeira consulta');
+  renderizar();
+ }catch(e){
+  $('jogos').innerHTML='<div class="empty">Não foi possível carregar. Verifique se o servidor está ligado.</div>';
+ }
+}
+
+
+function renderizar(){
+ const busca = $('busca');
+ const termo = (busca ? busca.value : '').toLowerCase();
+
+ const filtrados = lista.filter(j =>
+  (String(j.casa||'')+' '+String(j.fora||'')+' '+String(j.campeonato||''))
+  .toLowerCase().includes(termo)
+ );
+
+ filtrados.sort((a,b)=>
+  (a.data||'').localeCompare(b.data||'') ||
+  (a.hora||'').localeCompare(b.hora||'')
+ );
+
+ $('jogos').innerHTML = filtrados.length
+ ? filtrados.map(j => {
+   const placar = j.golsCasa !== null &&
+     j.golsCasa !== undefined &&
+     j.golsFora !== null &&
+     j.golsFora !== undefined;
+
+   const situacao = j.status === 'Ao vivo' ? 'live' : '';
+
+   return `
+    <div class="match ${situacao}">
+     <div class="league">${esc(j.campeonato)}</div>
+
+     <div class="teams">
+      <span>${esc(j.casa)}</span>
+      <span class="score">${placar
+       ? esc(j.golsCasa)+' : '+esc(j.golsFora)
+       : 'VS'}</span>
+      <span>${esc(j.fora)}</span>
+     </div>
+
+     <div class="info">
+      ${esc(j.data)} · ${esc(j.hora)}
+      · <span class="tag ${situacao}">${esc(j.status)}</span>
+      ${j.fonte === 'ESPN' ? ' · ESPN' : ''}
+     </div>
+
+     ${j.analise ? `<p class="info">${esc(j.analise)}</p>` : ''}
+
+     <div class="actions">
+      ${j.status !== 'Finalizado' && j.status !== 'Cancelado'
+       ? `<button class="secondary"
+          onclick="resultado('${encodeURIComponent(j.id)}')">
+          Informar resultado
+         </button>` : ''}
+
+      <button class="secondary"
+       onclick="analisar('${encodeURIComponent(j.id)}')">
+       📊 Analisar partida
+      </button>
+
+      <button class="danger"
+       onclick="excluir('${encodeURIComponent(j.id)}')">
+       Excluir
+      </button>
+     </div>
+
+     <div id="analise-${encodeURIComponent(j.id)}"
+      class="analise-jogo" hidden></div>
+    </div>
+   `;
+ }).join('')
+ : '<div class="empty">Nenhuma partida encontrada.</div>';
+}
+
+async function atualizar(){
+ const b=$('atualizar');
+ b.disabled=true;b.textContent='Buscando partidas...';
+ try{
+  const r=await fetch('/api/atualizar',{method:'POST'});
+  const d=await r.json();
+  if(!r.ok||!d.sucesso)throw new Error(d.mensagem||'Falha na atualização');
+  await carregar();
+  alert('Busca concluída!\\nPartidas encontradas: '+d.encontrados+'\\nNovas: '+d.adicionados+'\\nAtualizadas: '+d.atualizados);
+ }catch(e){alert('Não foi possível atualizar: '+e.message);}
+ finally{b.disabled=false;b.textContent='↻ Buscar partidas agora';}
+}
+
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const dados=Object.fromEntries(new FormData(e.target));
+ const r=await fetch('/api/jogos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
+ const resposta=await r.json();
+ if(!r.ok)return alert(resposta.erro||'Erro ao cadastrar');
+ e.target.reset();await carregar();alert('Partida cadastrada!');
+});
+
+async function resultado(id){
+ const a=prompt('Gols do time da casa:');
+ if(a===null)return;
+ const b=prompt('Gols do visitante:');
+ if(b===null)return;
+ if(a.trim()===''||b.trim()==='')return alert('Informe os dois placares.');
+ const golsCasa=Number(a),golsFora=Number(b);
+ if(!Number.isInteger(golsCasa)||!Number.isInteger(golsFora)||golsCasa<0||golsFora<0)return alert('Resultado inválido');
+ const r=await fetch('/api/jogos/'+id+'/resultado',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({golsCasa,golsFora})});
+ if(r.ok)carregar();else alert('Erro ao salvar resultado');
+}
+
+async function excluir(id){
+ if(!confirm('Deseja excluir esta partida?'))return;
+ const r=await fetch('/api/jogos/'+id,{method:'DELETE'});
+ if(r.ok)carregar();else alert('Erro ao excluir');
+}
+
+carregar();
+// Atualização automática do painel desativada.
+
+async function analisar(id) {
+  const painel = document.getElementById('analise-' + id);
+  if (!painel) return;
+  painel.hidden = false;
+  painel.innerHTML = '<p>Calculando análise estatística...</p>';
+
+  try {
+    const r = await fetch('/api/jogos/' + id + '/analise');
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Falha na análise');
+
+    const linha = (nome, valor) =>
+      `<div class="analise-linha"><span>${nome}</span><strong>${valor}%</strong></div>`;
+
+    painel.innerHTML = `
+      <h3>📊 Análise estatística</h3>
+      <p><strong>${esc(d.casa)}</strong> x <strong>${esc(d.fora)}</strong></p>
+      <h4>Resultado provável</h4>
+      ${linha('Vitória da casa',d.vitoriaCasa)}
+      ${linha('Empate',d.empate)}
+      ${linha('Vitória visitante',d.vitoriaFora)}
+      <h4>Mercado de gols</h4>
+      ${linha('Mais de 1.5 gols',d.mais15)}
+      ${linha('Menos de 1.5 gols',d.menos15)}
+      ${linha('Mais de 2.5 gols',d.mais25)}
+      ${linha('Menos de 2.5 gols',d.menos25)}
+      ${linha('Mais de 3.5 gols',d.mais35)}
+      ${linha('Menos de 3.5 gols',d.menos35)}
+      <h4>Gols esperados</h4>
+      <p>${d.golsEsperadosCasa} para ${esc(d.casa)} · ${d.golsEsperadosFora} para ${esc(d.fora)}</p>
+      <h4>Placar exato estimado</h4>
+      ${d.placares.map(p=>`<div class="analise-linha"><span>${p.placar}</span><strong>${p.probabilidade}%</strong></div>`).join('')}
+      <p class="info">Confiança: ${d.confianca} · ${d.jogosHistoricos} participações históricas.</p>
+      <p class="info">${d.aviso}</p>
+      <button class="secondary" onclick="document.getElementById('analise-${id}').hidden=true">Fechar análise</button>
+    `;
+  } catch(e) {
+    painel.innerHTML = '<p>' + esc(e.message) + '</p>';
+  }
+}
+
+</script>
+
+<style>
+.rodape-diego {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 35px;
+  padding: 20px 12px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+  border-top: 1px solid rgba(148,163,184,.18);
+}
+.rodape-diego strong {
+  color: #38bdf8;
+  font-weight: 700;
+}
+</style>
+<footer class="rodape-diego">
+  Desenvolvido por <strong>Diego Scripts e Sistemas</strong>
+</footer>
+
+</body>
+</html>
