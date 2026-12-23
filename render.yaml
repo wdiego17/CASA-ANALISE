@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: diegoanalise
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeploy: true
