@@ -1,9 +1,8 @@
 services:
   - type: web
-    name: diegoanalise
+    name: casa-analise
     runtime: node
     plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /
-    autoDeploy: true
