@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const app = express();
-const PORT = 3005;
+const PORT = process.env.PORT || 3005;
 const DB = path.join(__dirname, 'data', 'jogos.json');
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard';
 
