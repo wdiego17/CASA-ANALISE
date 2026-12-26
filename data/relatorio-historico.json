@@ -1,0 +1,33 @@
+{
+  "atualizado": "2026-12-24T04:41:46.521Z",
+  "jogosCadastrados": 18,
+  "timesUnicos": 36,
+  "timesLocalizados": 13,
+  "timesNaoLocalizados": [
+    "Uberlândia",
+    "URT",
+    "Retró",
+    "ABC",
+    "Maringá",
+    "Gremio Prudente",
+    "Botafogo PB",
+    "Quinho FC",
+    "Caxias do Sul",
+    "Monsoon",
+    "Goiatuba EC",
+    "Anapolina",
+    "Cruz Azul Hidalgo",
+    "Club Jaiba Brava",
+    "Venados FC",
+    "Arbroath",
+    "Inverness Caledonian Thistle",
+    "Alajuelense",
+    "Cartaginés",
+    "Durban City",
+    "Chippa United",
+    "Ayr United",
+    "Greenock Morton"
+  ],
+  "consultasComFalha": 0,
+  "totalHistorico": 220
+}

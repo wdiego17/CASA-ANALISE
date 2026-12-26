@@ -46,6 +46,145 @@ label{font-size:12px;color:#b6c6da}
 .gridform .full{grid-column:1/-1}
 footer{text-align:center;padding:28px;color:#657b96;font-size:11px}
 @media(max-width:480px){main{padding:13px}.cards{grid-template-columns:repeat(2,1fr)}.card{padding:12px}.card strong{font-size:23px}.teams{font-size:13px}}
+
+/* PAINEL ORGANIZADO */
+.match {
+  padding: 17px;
+  margin: 14px 0;
+  border-radius: 15px;
+}
+.match.live {
+  border: 1px solid #e34d68;
+  box-shadow: 0 0 14px rgba(227,77,104,.10);
+}
+.live-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:12px 0;
+}
+.live-label {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 11px;
+  border-radius:20px;
+  color:#ffbdca;
+  background:#572536;
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:.7px;
+}
+.live-dot {
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#ff526e;
+  animation:pulsar 1.2s infinite;
+}
+@keyframes pulsar {
+  50% { opacity:.3; }
+}
+.live-time {
+  text-align:center;
+  background:#251a2b;
+  border:1px solid #633044;
+  border-radius:12px;
+  padding:12px;
+  margin:12px 0;
+}
+.live-time strong {
+  display:block;
+  color:#ff718b;
+  font-size:25px;
+  font-variant-numeric:tabular-nums;
+  margin:5px 0;
+}
+.live-time small {
+  color:#c49aa8;
+  font-size:10px;
+}
+.live-period {
+  color:#c49aa8;
+  font-size:11px;
+}
+.analise-jogo {
+  margin-top:16px;
+  padding:17px;
+  background:#0b1729;
+  border:1px solid #2c405d;
+  border-radius:13px;
+}
+.analise-jogo h3 {
+  margin:0 0 16px;
+  font-size:17px;
+}
+.analise-jogo h4 {
+  font-size:13px;
+  color:#70b4ff;
+  margin:22px 0 12px;
+  padding-bottom:9px;
+  border-bottom:1px solid #293d58;
+}
+.analise-secao {
+  display:grid;
+  gap:10px;
+}
+.analise-linha {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  min-height:46px;
+  padding:11px 13px;
+  background:#14243a;
+  border:1px solid #263b56;
+  border-radius:9px;
+  font-size:12px;
+}
+.analise-linha span {
+  color:#c4d2e5;
+  line-height:1.5;
+}
+.analise-linha strong {
+  color:#42e6a4;
+  font-size:14px;
+  white-space:nowrap;
+}
+.analise-gols {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.analise-gols > div {
+  background:#14243a;
+  border:1px solid #263b56;
+  border-radius:10px;
+  padding:14px;
+  text-align:center;
+}
+.analise-gols strong {
+  display:block;
+  color:#42e6a4;
+  font-size:23px;
+  margin-top:8px;
+}
+.analise-aviso {
+  margin-top:16px;
+  padding:12px;
+  background:#192a40;
+  border-radius:9px;
+  color:#aebfd5;
+  font-size:11px;
+  line-height:1.6;
+}
+@media(max-width:480px) {
+  .match {padding:13px}
+  .analise-jogo {padding:12px}
+  .analise-linha {padding:12px 10px;min-height:48px}
+}
+
 </style>
 </head>
 <body>
@@ -141,11 +280,31 @@ function renderizar(){
      j.golsFora !== null &&
      j.golsFora !== undefined;
 
-   const situacao = j.status === 'Ao vivo' ? 'live' : '';
+   const emIntervalo = j.status === 'Intervalo';
+   const situacao = (j.status === 'Ao vivo' || emIntervalo) ? 'live' : '';
+   const segundos = Number.isFinite(Number(j.segundosJogados))
+     ? Number(j.segundosJogados) : 0;
+   const atualizado = j.relogioAtualizadoEm
+     ? new Date(j.relogioAtualizadoEm).getTime() : Date.now();
+   const periodo = Number(j.periodo || 0);
 
    return `
     <div class="match ${situacao}">
      <div class="league">${esc(j.campeonato)}</div>
+
+     ${situacao ? `
+       <div class="live-header">
+         <span class="live-label"><span class="live-dot"></span> AO VIVO</span>
+         <span class="live-period">${emIntervalo ? 'INTERVALO' : periodo === 1 ? '1º TEMPO' : periodo === 2 ? '2º TEMPO' : 'EM ANDAMENTO'}</span>
+       </div>
+       <div class="live-time">
+         <small>TEMPO DE JOGO</small>
+         <strong class="live-clock"
+           data-segundos="${segundos}"
+           data-atualizado="${atualizado}" data-rodando="${j.status === 'Ao vivo' ? '1' : '0'}">${emIntervalo ? 'INTERVALO' : '00:00'}</strong>
+         <small>CRONÔMETRO EM TEMPO REAL</small>
+       </div>
+     ` : ''}
 
      <div class="teams">
       <span>${esc(j.casa)}</span>
@@ -230,7 +389,31 @@ async function excluir(id){
 }
 
 carregar();
-// Atualização automática do painel desativada.
+// Painel sincronizado automaticamente.
+setInterval(carregar, 30000);
+
+// Cronômetro visual atualizado a cada segundo.
+function atualizarCronometros() {
+  document.querySelectorAll('.live-clock').forEach(el => {
+    if (el.dataset.rodando !== '1') {
+      el.textContent = 'INTERVALO';
+      return;
+    }
+
+    const base = Number(el.dataset.segundos || 0);
+    const atualizado = Number(el.dataset.atualizado || Date.now());
+    const decorrido = Math.max(0, Math.floor((Date.now() - atualizado) / 1000));
+    const total = base + decorrido;
+    const min = Math.floor(total / 60);
+    const seg = total % 60;
+
+    el.textContent =
+      String(min).padStart(2, '0') + ':' +
+      String(seg).padStart(2, '0');
+  });
+}
+setInterval(atualizarCronometros, 1000);
+atualizarCronometros();
 
 async function analisar(id) {
   const painel = document.getElementById('analise-' + id);
@@ -249,25 +432,49 @@ async function analisar(id) {
     painel.innerHTML = `
       <h3>📊 Análise estatística</h3>
       <p><strong>${esc(d.casa)}</strong> x <strong>${esc(d.fora)}</strong></p>
-      <h4>Resultado provável</h4>
-      ${linha('Vitória da casa',d.vitoriaCasa)}
-      ${linha('Empate',d.empate)}
-      ${linha('Vitória visitante',d.vitoriaFora)}
+
+      <h4>Probabilidade de resultado</h4>
+      <div class="analise-secao">
+        ${linha('Vitória da casa',d.vitoriaCasa)}
+        ${linha('Empate',d.empate)}
+        ${linha('Vitória visitante',d.vitoriaFora)}
+      </div>
+
       <h4>Mercado de gols</h4>
-      ${linha('Mais de 1.5 gols',d.mais15)}
-      ${linha('Menos de 1.5 gols',d.menos15)}
-      ${linha('Mais de 2.5 gols',d.mais25)}
-      ${linha('Menos de 2.5 gols',d.menos25)}
-      ${linha('Mais de 3.5 gols',d.mais35)}
-      ${linha('Menos de 3.5 gols',d.menos35)}
+      <div class="analise-secao">
+        ${linha('Mais de 1.5 gols',d.mais15)}
+        ${linha('Menos de 1.5 gols',d.menos15)}
+        ${linha('Mais de 2.5 gols',d.mais25)}
+        ${linha('Menos de 2.5 gols',d.menos25)}
+        ${linha('Mais de 3.5 gols',d.mais35)}
+        ${linha('Menos de 3.5 gols',d.menos35)}
+      </div>
+
       <h4>Gols esperados</h4>
-      <p>${d.golsEsperadosCasa} para ${esc(d.casa)} · ${d.golsEsperadosFora} para ${esc(d.fora)}</p>
+      <div class="analise-gols">
+        <div><span>${esc(d.casa)}</span><strong>${d.golsEsperadosCasa}</strong></div>
+        <div><span>${esc(d.fora)}</span><strong>${d.golsEsperadosFora}</strong></div>
+      </div>
+
       <h4>Placar exato estimado</h4>
-      ${d.placares.map(p=>`<div class="analise-linha"><span>${p.placar}</span><strong>${p.probabilidade}%</strong></div>`).join('')}
-      <p class="info">Confiança: ${d.confianca} · ${d.jogosHistoricos} participações históricas.</p>
-      <p class="info">${d.aviso}</p>
-      <button class="secondary" onclick="document.getElementById('analise-${id}').hidden=true">Fechar análise</button>
+      <div class="analise-secao">
+        ${d.placares.map(p=>linha(p.placar,p.probabilidade)).join('')}
+      </div>
+
+      <div class="analise-aviso">
+        <strong>Confiabilidade: ${esc(d.confianca)}</strong><br>
+        ${d.jogosHistoricos} participações históricas.<br>
+        ${esc(d.aviso)}
+      </div>
+
+      <div class="actions">
+        <button class="secondary"
+          onclick="document.getElementById('analise-${id}').hidden=true">
+          Fechar análise
+        </button>
+      </div>
     `;
+
   } catch(e) {
     painel.innerHTML = '<p>' + esc(e.message) + '</p>';
   }
