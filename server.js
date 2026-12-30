@@ -146,9 +146,17 @@ async function atualizarESPN() {
       );
 
       if (indice >= 0) {
-        jogos[indice] = { ...jogos[indice], ...jogo };
+        const anterior = jogos[indice];
+        jogo.finalizadoEm = status === 'Finalizado'
+          ? (anterior.status === 'Finalizado' && anterior.finalizadoEm
+              ? anterior.finalizadoEm : new Date().toISOString())
+          : null;
+        jogos[indice] = { ...anterior, ...jogo };
         atualizados++;
       } else {
+        if (status === 'Finalizado') {
+          jogo.finalizadoEm = new Date().toISOString();
+        }
         jogos.push(jogo);
         adicionados++;
       }
@@ -199,52 +207,53 @@ function readHistorico() {
 }
 
 function calcularAnalise(jogo) {
-  const normalizar = nome => String(nome || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
+  function normalizar(nome) {
+    return String(nome || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\b(football club|football|club|fc|cf|sc|ac|afc|deportivo)\b/g, '')
+      .replace(/[^a-z0-9]/g, '');
+  }
 
-  const ligaNormalizada = nome => {
-    const n = normalizar(nome);
-    const aliases = {
-      spanishlaliga: 'laliga',
-      laliga: 'laliga',
-      englishpremierleague: 'premierleague',
-      premierleague: 'premierleague'
-    };
-    return aliases[n] || n;
-  };
+  function normalizarLiga(nome) {
+    return normalizar(nome)
+      .replace('spanishlaliga', 'laliga')
+      .replace('englishpremierleague', 'premierleague');
+  }
 
-  const valido = j =>
-    j && j.status === 'Finalizado' &&
-    j.golsCasa !== null && j.golsCasa !== '' &&
-    j.golsFora !== null && j.golsFora !== '' &&
-    Number.isFinite(Number(j.golsCasa)) &&
-    Number.isFinite(Number(j.golsFora)) &&
-    Number(j.golsCasa) >= 0 &&
-    Number(j.golsFora) >= 0 &&
-    j.casa && j.fora && j.data;
+  function valido(j) {
+    return j &&
+      String(j.status || '').toLowerCase() === 'finalizado' &&
+      j.golsCasa !== null && j.golsCasa !== '' &&
+      j.golsFora !== null && j.golsFora !== '' &&
+      Number.isFinite(Number(j.golsCasa)) &&
+      Number.isFinite(Number(j.golsFora)) &&
+      Number(j.golsCasa) >= 0 &&
+      Number(j.golsFora) >= 0 &&
+      j.casa && j.fora && j.data;
+  }
 
-  const chave = j => {
+  function chave(j) {
     const id = String(j.fonteId || j.id || '')
       .replace(/^espn-/, '');
     if (id && id !== 'undefined' && id !== 'null')
       return 'ID:' + id;
+
     return 'JOGO:' + String(j.data).slice(0,10) +
       ':' + normalizar(j.casa) + ':' + normalizar(j.fora);
-  };
+  }
 
-  const dataLimite = String(jogo.data || new Date().toISOString())
-    .slice(0,10);
+  const dataLimite = String(
+    jogo.data || new Date().toISOString()
+  ).slice(0,10);
 
   const mapa = new Map();
 
   for (const j of [...readHistorico(), ...readDB()]) {
     if (!valido(j)) continue;
     if (String(j.data).slice(0,10) > dataLimite) continue;
-    const k = chave(j);
-    if (!mapa.has(k)) mapa.set(k,j);
+    mapa.set(chave(j), j);
   }
 
   const historico = [...mapa.values()]
@@ -252,188 +261,213 @@ function calcularAnalise(jogo) {
     .sort((a,b) => String(b.data).localeCompare(String(a.data)));
 
   const liga = historico.filter(j =>
-    ligaNormalizada(j.campeonato) ===
-    ligaNormalizada(jogo.campeonato)
+    normalizarLiga(j.campeonato) ===
+    normalizarLiga(jogo.campeonato)
   );
 
   const baseDados = liga.length >= 8 ? liga : historico;
 
-  function mediaPonderada(lista, campo) {
-    let soma = 0, pesos = 0;
-    lista.forEach((j,i) => {
-      const peso = Math.pow(0.94,i);
-      soma += Number(j[campo]) * peso;
+  function media(valores) {
+    let soma = 0;
+    let pesos = 0;
+
+    valores.forEach((valor, i) => {
+      const peso = Math.pow(0.94, i);
+      soma += Number(valor) * peso;
       pesos += peso;
     });
-    return pesos ? soma/pesos : null;
+
+    return pesos ? soma / pesos : null;
   }
 
-  const baseCasa = mediaPonderada(baseDados,'golsCasa') ?? 1.40;
-  const baseFora = mediaPonderada(baseDados,'golsFora') ?? 1.10;
+  const baseCasa = media(baseDados.map(j => j.golsCasa)) ?? 1.40;
+  const baseFora = media(baseDados.map(j => j.golsFora)) ?? 1.10;
 
   function dadosTime(nome) {
     const n = normalizar(nome);
+
     const partidas = historico.filter(j =>
-      normalizar(j.casa) === n || normalizar(j.fora) === n
+      normalizar(j.casa) === n ||
+      normalizar(j.fora) === n
     );
 
-    const casa = partidas.filter(j => normalizar(j.casa) === n);
-    const fora = partidas.filter(j => normalizar(j.fora) === n);
+    const emCasa = partidas.filter(j => normalizar(j.casa) === n);
+    const foraCasa = partidas.filter(j => normalizar(j.fora) === n);
 
-    const todosFeitos = partidas.map(j =>
-      normalizar(j.casa) === n ? j.golsCasa : j.golsFora
-    );
-    const todosSofridos = partidas.map(j =>
-      normalizar(j.casa) === n ? j.golsFora : j.golsCasa
+    const feitos = partidas.map(j =>
+      normalizar(j.casa) === n ? Number(j.golsCasa) : Number(j.golsFora)
     );
 
-    const geralAtaque = mediaPonderada(
-      todosFeitos.map((gols,i) => ({
-        golsCasa:gols, golsFora:0, peso:i
-      })).map(j => ({...j, gols:j.golsCasa})), 'gols'
+    const sofridos = partidas.map(j =>
+      normalizar(j.casa) === n ? Number(j.golsFora) : Number(j.golsCasa)
     );
 
-    function mediaArray(valores) {
-      let soma=0,pesos=0;
-      valores.forEach((v,i) => {
-        const p=Math.pow(0.94,i);
-        soma += Number(v)*p;
-        pesos += p;
-      });
-      return pesos ? soma/pesos : null;
-    }
+    const ataqueGeral = media(feitos);
+    const defesaGeral = media(sofridos);
 
-    const ataqueGeral = mediaArray(todosFeitos);
-    const defesaGeral = mediaArray(todosSofridos);
+    const ataqueCasa = media(emCasa.map(j => Number(j.golsCasa)));
+    const defesaCasa = media(emCasa.map(j => Number(j.golsFora)));
 
-    const ataqueCasa = mediaPonderada(casa,'golsCasa');
-    const defesaCasa = mediaPonderada(casa,'golsFora');
-    const ataqueFora = mediaPonderada(fora,'golsFora');
-    const defesaFora = mediaPonderada(fora,'golsCasa');
+    const ataqueFora = media(foraCasa.map(j => Number(j.golsFora)));
+    const defesaFora = media(foraCasa.map(j => Number(j.golsCasa)));
 
     function combinar(especifico, geral, quantidade, base) {
+      if (geral === null && especifico === null) return base;
+
       const valor = especifico === null ? geral : especifico;
-      if (valor === null) return base;
-      const n = quantidade;
-      return (valor*n + (geral ?? base)*5)/(n+5);
+      const referencia = geral === null ? base : geral;
+
+      return (valor * quantidade + referencia * 5) /
+        (quantidade + 5);
     }
 
     return {
-      jogos:partidas.length,
-      jogosNoMando:casa.length,
-      jogosFora:fora.length,
-      ataque:ataqueGeral ?? baseCasa,
-      defesa:defesaGeral ?? baseFora,
-      ataqueCasa:combinar(ataqueCasa,ataqueGeral,casa.length,baseCasa),
-      defesaCasa:combinar(defesaCasa,defesaGeral,casa.length,baseFora),
-      ataqueFora:combinar(ataqueFora,ataqueGeral,fora.length,baseFora),
-      defesaFora:combinar(defesaFora,defesaGeral,fora.length,baseCasa),
-      ataqueReal:ataqueGeral,
-      defesaReal:defesaGeral
+      jogos: partidas.length,
+      jogosNoMando: emCasa.length,
+      jogosFora: foraCasa.length,
+      ataqueReal: ataqueGeral,
+      defesaReal: defesaGeral,
+      ataqueCasa: combinar(ataqueCasa, ataqueGeral, emCasa.length, baseCasa),
+      defesaCasa: combinar(defesaCasa, defesaGeral, emCasa.length, baseFora),
+      ataqueFora: combinar(ataqueFora, ataqueGeral, foraCasa.length, baseFora),
+      defesaFora: combinar(defesaFora, defesaGeral, foraCasa.length, baseCasa)
     };
   }
 
   const casa = dadosTime(jogo.casa);
   const fora = dadosTime(jogo.fora);
 
-  const limitar = (n,min,max) => Math.max(min,Math.min(max,n));
+  const limitar = (n,min,max) =>
+    Math.max(min, Math.min(max, n));
 
-  let lambdaCasa = baseCasa *
-    Math.sqrt(
-      (casa.ataqueCasa/Math.max(baseCasa,0.1)) *
-      (fora.defesaFora/Math.max(baseCasa,0.1))
-    );
+  let lambdaCasa = baseCasa * Math.sqrt(
+    (casa.ataqueCasa / Math.max(baseCasa, 0.1)) *
+    (fora.defesaFora / Math.max(baseCasa, 0.1))
+  );
 
-  let lambdaFora = baseFora *
-    Math.sqrt(
-      (fora.ataqueFora/Math.max(baseFora,0.1)) *
-      (casa.defesaCasa/Math.max(baseFora,0.1))
-    );
+  let lambdaFora = baseFora * Math.sqrt(
+    (fora.ataqueFora / Math.max(baseFora, 0.1)) *
+    (casa.defesaCasa / Math.max(baseFora, 0.1))
+  );
 
-  lambdaCasa = limitar(lambdaCasa,0.15,4.5);
-  lambdaFora = limitar(lambdaFora,0.15,4.5);
+  lambdaCasa = limitar(lambdaCasa, 0.05, 5);
+  lambdaFora = limitar(lambdaFora, 0.05, 5);
 
-  const poissonLocal = (lambda,gols) => {
-    let p=Math.exp(-lambda);
-    for(let i=1;i<=gols;i++) p*=lambda/i;
+  function poissonLocal(lambda, gols) {
+    let p = Math.exp(-lambda);
+    for (let i = 1; i <= gols; i++) p *= lambda / i;
     return p;
-  };
+  }
 
-  const placares=[];
-  let soma=0;
+  const placares = [];
+  let soma = 0;
 
-  for(let a=0;a<=12;a++) {
-    for(let b=0;b<=12;b++) {
-      const prob=poissonLocal(lambdaCasa,a)*poissonLocal(lambdaFora,b);
+  for (let a = 0; a <= 15; a++) {
+    for (let b = 0; b <= 15; b++) {
+      const prob = poissonLocal(lambdaCasa, a) *
+        poissonLocal(lambdaFora, b);
+
       placares.push({
-        golsCasa:a,golsFora:b,
-        placar:a+' x '+b,prob
+        golsCasa: a,
+        golsFora: b,
+        placar: a + ' x ' + b,
+        prob
       });
-      soma+=prob;
+
+      soma += prob;
     }
   }
 
-  let vCasa=0,empate=0,vFora=0;
-  let over15=0,over25=0,over35=0;
+  let vCasa = 0;
+  let empate = 0;
+  let vFora = 0;
+  let over15 = 0;
+  let over25 = 0;
+  let over35 = 0;
 
-  for(const p of placares) {
-    p.prob=soma ? p.prob/soma : 0;
-    const total=p.golsCasa+p.golsFora;
-    if(p.golsCasa>p.golsFora) vCasa+=p.prob;
-    else if(p.golsCasa===p.golsFora) empate+=p.prob;
-    else vFora+=p.prob;
-    if(total>=2) over15+=p.prob;
-    if(total>=3) over25+=p.prob;
-    if(total>=4) over35+=p.prob;
+  for (const p of placares) {
+    p.prob = soma ? p.prob / soma : 0;
+
+    const total = p.golsCasa + p.golsFora;
+
+    if (p.golsCasa > p.golsFora) vCasa += p.prob;
+    else if (p.golsCasa === p.golsFora) empate += p.prob;
+    else vFora += p.prob;
+
+    if (total >= 2) over15 += p.prob;
+    if (total >= 3) over25 += p.prob;
+    if (total >= 4) over35 += p.prob;
   }
 
-  const pct=n=>Number((n*100).toFixed(1));
-  placares.sort((a,b)=>b.prob-a.prob);
+  const pct = n => Number((n * 100).toFixed(1));
 
-  const amostra=casa.jogos+fora.jogos;
-  const confianca=amostra>=60?'Alta':
-    amostra>=30?'Moderada':
-    amostra>=12?'Baixa':'Muito baixa';
+  placares.sort((a,b) => b.prob - a.prob);
+
+  const amostraMinima = Math.min(casa.jogos, fora.jogos);
+
+  const probAmbasMarcam =
+    (1 - Math.exp(-lambdaCasa)) * (1 - Math.exp(-lambdaFora));
+
+  const probMais05 =
+    1 - Math.exp(-(lambdaCasa + lambdaFora));
+
+  const confianca =
+    amostraMinima >= 20 ? 'Alta' :
+    amostraMinima >= 12 ? 'Moderada' :
+    amostraMinima >= 6 ? 'Baixa' :
+    'Muito baixa';
 
   return {
-    casa:jogo.casa,
-    fora:jogo.fora,
-    campeonato:jogo.campeonato,
-    golsEsperadosCasa:Number(lambdaCasa.toFixed(2)),
-    golsEsperadosFora:Number(lambdaFora.toFixed(2)),
-    vitoriaCasa:pct(vCasa),
-    empate:pct(empate),
-    vitoriaFora:pct(vFora),
-    mais15:pct(over15),
-    menos15:pct(1-over15),
-    mais25:pct(over25),
-    menos25:pct(1-over25),
-    mais35:pct(over35),
-    menos35:pct(1-over35),
-    placares:placares.slice(0,5).map(p=>({
-      placar:p.placar,
-      probabilidade:pct(p.prob)
+    casa: jogo.casa,
+    fora: jogo.fora,
+    campeonato: jogo.campeonato,
+
+    golsEsperadosCasa: Number(lambdaCasa.toFixed(2)),
+    golsEsperadosFora: Number(lambdaFora.toFixed(2)),
+
+    vitoriaCasa: pct(vCasa),
+    empate: pct(empate),
+    vitoriaFora: pct(vFora),
+
+    mais15: pct(over15),
+    menos15: pct(1 - over15),
+    mais25: pct(over25),
+    menos25: pct(1 - over25),
+    mais35: pct(over35),
+    menos35: pct(1 - over35),
+
+    ambasMarcam: pct(probAmbasMarcam),
+    ambasNaoMarcam: pct(1 - probAmbasMarcam),
+    mais05: pct(probMais05),
+    menos05: pct(1 - probMais05),
+
+    placares: placares.slice(0,5).map(p => ({
+      placar: p.placar,
+      probabilidade: pct(p.prob)
     })),
-    estatisticas:{
-      casa:{
-        jogosRecentes:casa.jogos,
-        jogosNoMando:casa.jogosNoMando,
-        golsMarcadosMedia:casa.ataqueReal===null?null:Number(casa.ataqueReal.toFixed(2)),
-        golsSofridosMedia:casa.defesaReal===null?null:Number(casa.defesaReal.toFixed(2))
+
+    estatisticas: {
+      casa: {
+        jogosRecentes: casa.jogos,
+        jogosNoMando: casa.jogosNoMando,
+        golsMarcadosMedia: casa.ataqueReal === null ? null : Number(casa.ataqueReal.toFixed(2)),
+        golsSofridosMedia: casa.defesaReal === null ? null : Number(casa.defesaReal.toFixed(2))
       },
-      fora:{
-        jogosRecentes:fora.jogos,
-        jogosNoMando:fora.jogosFora,
-        golsMarcadosMedia:fora.ataqueReal===null?null:Number(fora.ataqueReal.toFixed(2)),
-        golsSofridosMedia:fora.defesaReal===null?null:Number(fora.defesaReal.toFixed(2))
+      fora: {
+        jogosRecentes: fora.jogos,
+        jogosNoMando: fora.jogosFora,
+        golsMarcadosMedia: fora.ataqueReal === null ? null : Number(fora.ataqueReal.toFixed(2)),
+        golsSofridosMedia: fora.defesaReal === null ? null : Number(fora.defesaReal.toFixed(2))
       }
     },
-    jogosHistoricos:amostra,
-    jogosHistoricosLiga:liga.length,
-    totalHistoricoDisponivel:historico.length,
-    fonteBase:liga.length>=8?'Mesmo campeonato':'Base geral',
+
+    jogosHistoricos: casa.jogos + fora.jogos,
+    amostraMinima,
+    jogosHistoricosLiga: liga.length,
+    totalHistoricoDisponivel: historico.length,
+    fonteBase: liga.length >= 8 ? 'Mesmo campeonato' : 'Base geral',
     confianca,
-    aviso:'Estimativa estatística baseada em histórico ponderado, forma e mando de campo. Não garante resultados.'
+    aviso: 'Estimativa estatística baseada em resultados históricos, ataque, defesa, mando de campo e forma recente. Não garante resultados.'
   };
 }
 
@@ -447,11 +481,23 @@ app.get('/api/jogos/:id/analise', (req,res) => {
 });
 
 app.get('/api/jogos', (req, res) => {
-  res.json(readDB());
+  const dia = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Fortaleza',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+  res.json(readDB().filter(j => String(j.data || '').slice(0, 10) === dia));
 });
 
 app.get('/api/dashboard', (req, res) => {
-  const jogos = readDB();
+  const dia = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Fortaleza',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+  const jogos = readDB().filter(j => String(j.data || '').slice(0, 10) === dia);
   res.json({
     total: jogos.length,
     agendados: jogos.filter(j => j.status === 'Agendado').length,
@@ -469,6 +515,218 @@ app.get('/api/status', (req, res) => {
     fonte: 'ESPN',
     intervaloMinutos: 1
   });
+});
+
+
+// ESTATISTICAS DETALHADAS DA PARTIDA AO VIVO
+
+// DETALHES_COMPLEMENTARES_ANALISE_ESPN
+app.get('/api/jogos/:id/detalhes-analise', async (req, res) => {
+  try {
+    const jogo = jogos.find(j => String(j.id) === String(req.params.id));
+
+    if (!jogo) {
+      return res.status(404).json({
+        disponivel: false,
+        mensagem: 'Partida não encontrada.',
+        equipes: [],
+        jogadores: [],
+        gols: []
+      });
+    }
+
+    if (!jogo.fonteId || String(jogo.fonte || '').toUpperCase() !== 'ESPN') {
+      return res.json({
+        disponivel: false,
+        mensagem: 'Esta partida não possui consulta complementar disponível na ESPN.',
+        equipes: [],
+        jogadores: [],
+        gols: []
+      });
+    }
+
+    const url = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event='
+      + encodeURIComponent(jogo.fonteId);
+
+    const resposta = await fetch(url, {
+      signal: AbortSignal.timeout(15000),
+      headers: { 'User-Agent': 'Mozilla/5.0' }
+    });
+
+    if (!resposta.ok) {
+      throw new Error('ESPN respondeu com HTTP ' + resposta.status);
+    }
+
+    const dados = await resposta.json();
+    const equipes = [];
+    const jogadores = [];
+    const gols = [];
+
+    for (const grupo of (dados.boxscore?.teams || [])) {
+      const nome = grupo.team?.displayName
+        || grupo.team?.name
+        || grupo.team?.shortDisplayName
+        || 'Equipe';
+
+      const estatisticas = (grupo.statistics || []).map(s => ({
+        nome: s.label || s.name || s.abbreviation || 'Estatística',
+        valor: s.displayValue ?? s.value ?? '—'
+      }));
+
+      equipes.push({ nome, estatisticas });
+    }
+
+    for (const grupo of (dados.boxscore?.players || [])) {
+      const nomeEquipe = grupo.team?.displayName
+        || grupo.team?.name
+        || 'Equipe';
+
+      for (const categoria of (grupo.statistics || [])) {
+        for (const atleta of (categoria.athletes || [])) {
+          const nome = atleta.athlete?.displayName
+            || atleta.athlete?.fullName
+            || atleta.name;
+
+          if (!nome) continue;
+
+          jogadores.push({
+            nome,
+            equipe: nomeEquipe,
+            posicao: atleta.athlete?.position?.abbreviation
+              || atleta.athlete?.position?.name
+              || '',
+            estatisticas: (categoria.names || []).map((rotulo, i) => ({
+              nome: rotulo,
+              valor: atleta.stats?.[i] ?? '—'
+            }))
+          });
+        }
+      }
+    }
+
+    const lances = dados.scoringPlays || dados.plays || [];
+
+    for (const lance of lances) {
+      const texto = [
+        lance.text,
+        lance.type?.text,
+        lance.type?.name,
+        lance.shortText
+      ].filter(Boolean).join(' ').toLowerCase();
+
+      const tipo = String(lance.type?.id || '').toLowerCase();
+      const ehGol = texto.includes('goal')
+        || texto.includes('gol')
+        || tipo === 'goal';
+
+      if (!ehGol) continue;
+
+      const atletas = (lance.athletes || []).map(a =>
+        a.athlete?.displayName || a.displayName || a.name
+      ).filter(Boolean);
+
+      gols.push({
+        descricao: lance.text || lance.shortText || lance.type?.text || 'Gol',
+        equipe: lance.team?.displayName || lance.team?.name || '',
+        jogadores: atletas,
+        periodo: lance.period?.number || lance.period?.displayValue || '',
+        relogio: lance.clock?.displayValue || lance.clock || ''
+      });
+    }
+
+    const disponivel = equipes.some(e => e.estatisticas.length)
+      || jogadores.length > 0
+      || gols.length > 0;
+
+    return res.json({
+      disponivel,
+      atualizadoEm: new Date().toISOString(),
+      equipes,
+      jogadores,
+      gols,
+      mensagem: disponivel
+        ? 'Dados complementares recebidos da ESPN.'
+        : 'A ESPN não disponibilizou estatísticas detalhadas para esta partida.'
+    });
+
+  } catch (erro) {
+    console.error('Erro nos detalhes complementares da análise:', erro.message);
+
+    return res.json({
+      disponivel: false,
+      equipes: [],
+      jogadores: [],
+      gols: [],
+      mensagem: 'Não foi possível obter os detalhes da ESPN neste momento.'
+    });
+  }
+});
+
+app.get('/api/jogos/:id/ao-vivo', async (req, res) => {
+  const jogo = readDB().find(
+    j => String(j.id) === String(req.params.id)
+  );
+
+  if (!jogo) {
+    return res.status(404).json({ erro: 'Partida nao encontrada.' });
+  }
+
+  if (!['Ao vivo', 'Intervalo'].includes(jogo.status)) {
+    return res.status(400).json({
+      erro: 'Acompanhamento disponivel somente durante a partida.'
+    });
+  }
+
+  if (jogo.fonte !== 'ESPN' || !jogo.fonteId) {
+    return res.json({
+      disponivel: false,
+      mensagem: 'Fonte sem estatisticas detalhadas para esta partida.'
+    });
+  }
+
+  try {
+    const url = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event='
+      + encodeURIComponent(jogo.fonteId);
+
+    const resposta = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 SPORTS-ANALYTICS' },
+      signal: AbortSignal.timeout(15000)
+    });
+
+    if (!resposta.ok) {
+      throw new Error('ESPN respondeu HTTP ' + resposta.status);
+    }
+
+    const dados = await resposta.json();
+    const equipes = (dados.boxscore?.teams || []).map(e => ({
+      nome: e.team?.displayName || e.team?.name || 'Equipe',
+      estatisticas: (Array.isArray(e.statistics) ? e.statistics : [])
+        .map(st => ({
+          nome: String(st.displayName || st.name || st.label || ''),
+          valor: String(st.displayValue ?? st.value ?? '')
+        }))
+        .filter(st => st.nome && st.valor !== '')
+    }));
+
+    const disponivel = equipes.some(
+      e => e.estatisticas.length > 0
+    );
+
+    res.json({
+      disponivel,
+      atualizadoEm: new Date().toISOString(),
+      equipes,
+      mensagem: disponivel
+        ? 'Estatisticas recebidas da ESPN.'
+        : 'A ESPN ainda nao disponibilizou estatisticas detalhadas.'
+    });
+
+  } catch (erro) {
+    res.json({
+      disponivel: false,
+      mensagem: 'Nao foi possivel consultar as estatisticas: ' + erro.message
+    });
+  }
 });
 
 app.post('/api/atualizar', async (req, res) => {
@@ -523,6 +781,7 @@ app.patch('/api/jogos/:id/resultado', (req, res) => {
   jogo.golsCasa = golsCasa;
   jogo.golsFora = golsFora;
   jogo.status = 'Finalizado';
+  jogo.finalizadoEm = new Date().toISOString();
   saveDB(jogos);
   res.json(jogo);
 });
@@ -549,10 +808,42 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('Atualização automática: a cada 60 segundos');
   console.log('================================');
 
+  let diaSincronizado = '';
+
+  async function sincronizarNovoDia() {
+    const agora = new Date();
+    const dia = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Fortaleza',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(agora);
+
+    if (diaSincronizado === dia) return;
+
+    console.log('Virada do dia detectada:', dia);
+
+    const resultado = await atualizarESPN();
+    console.log('Resultado da atualização diária:', resultado);
+
+    if (resultado.sucesso) {
+      const jogos = readDB();
+      const atuais = jogos.filter(j =>
+        String(j.data || '').slice(0, 10) === dia
+      );
+
+      const removidos = jogos.length - atuais.length;
+      saveDB(atuais);
+
+      console.log('Jogos antigos removidos:', removidos);
+      diaSincronizado = dia;
+    }
+  }
+
   function agendarMeiaNoite() {
     const agora = new Date();
     const partes = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/Sao_Paulo',
+      timeZone: 'America/Fortaleza',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -563,24 +854,27 @@ app.listen(PORT, '0.0.0.0', () => {
     }).formatToParts(agora);
 
     const p = Object.fromEntries(partes.map(x => [x.type, x.value]));
+
     const horarioLocal = Date.UTC(
-      +p.year, +p.month - 1, +p.day,
-      +p.hour, +p.minute, +p.second
+      Number(p.year), Number(p.month) - 1, Number(p.day),
+      Number(p.hour), Number(p.minute), Number(p.second)
     );
+
     const deslocamento = horarioLocal - agora.getTime();
+
     const proximaMeiaNoite =
-      Date.UTC(+p.year, +p.month - 1, +p.day + 1) - deslocamento;
+      Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day) + 1)
+      - deslocamento;
 
     const espera = Math.max(1000, proximaMeiaNoite - Date.now());
 
-    console.log('Agendamento diário da ESPN configurado.');
+    console.log('Próxima atualização diária em:', Math.round(espera / 60000), 'minutos');
 
     setTimeout(async () => {
       try {
-        const resultado = await atualizarESPN();
-        console.log('Sincronização da meia-noite:', resultado);
+        await sincronizarNovoDia();
       } catch (erro) {
-        console.error('Erro na sincronização diária:', erro.message);
+        console.error('Erro na virada diária:', erro.message);
       } finally {
         agendarMeiaNoite();
       }
@@ -588,6 +882,7 @@ app.listen(PORT, '0.0.0.0', () => {
   }
 
   agendarMeiaNoite();
+
 
   // SINCRONIZACAO ESPN INDEPENDENTE DA MEIA-NOITE
   console.log('Sincronização automática ESPN ativa: intervalo de 30 segundos');
@@ -597,6 +892,11 @@ app.listen(PORT, '0.0.0.0', () => {
   }, 3000);
 
   setInterval(async () => {
+    try {
+      await sincronizarNovoDia();
+    } catch (erro) {
+      console.error('Erro na verificação diária:', erro.message);
+    }
     const resultado = await atualizarESPN();
     console.log('Atualização automática ESPN:', resultado);
   }, 30000);

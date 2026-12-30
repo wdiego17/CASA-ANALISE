@@ -185,7 +185,316 @@ footer{text-align:center;padding:28px;color:#657b96;font-size:11px}
   .analise-linha {padding:12px 10px;min-height:48px}
 }
 
+
+<style>
+.campo-visual {
+ position:relative; height:340px; min-height:300px;
+ margin:14px 0; overflow:hidden; border:2px solid #e7f6e9;
+ border-radius:9px;
+ background:repeating-linear-gradient(0deg,#167b43 0px,#167b43 42px,#19854a 42px,#19854a 84px);
+}
+.campo-visual:before {
+ content:"";position:absolute;inset:8px;border:2px solid #d8f3df;
+}
+.campo-linha-meio {
+ position:absolute;top:8px;bottom:8px;left:50%;
+ border-left:2px solid #d8f3df;
+}
+.campo-circulo-meio {
+ position:absolute;width:90px;height:90px;border:2px solid #d8f3df;
+ border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);
+}
+.campo-area {
+ position:absolute;top:30%;height:40%;width:14%;
+ border:2px solid #d8f3df;
+}
+.campo-area.esquerda {left:8px;border-left:0}
+.campo-area.direita {right:8px;border-right:0}
+.campo-gol {position:absolute;top:42%;height:16%;width:8px;background:#e8fff0}
+.campo-gol.esquerda {left:0}
+.campo-gol.direita {right:0}
+.jogador-campo {
+ position:absolute;transform:translate(-50%,-50%);
+ display:flex;align-items:center;justify-content:center;
+ width:25px;height:25px;border-radius:50%;
+ color:white;font-size:11px;font-weight:bold;
+ border:2px solid white;z-index:3;
+}
+.jogador-campo.equipe-0 {background:#1769e0}
+.jogador-campo.equipe-1 {background:#d52d35}
+.campo-legenda {
+ position:absolute;bottom:8px;left:12px;right:12px;
+ display:flex;justify-content:space-between;color:white;
+ font-size:12px;font-weight:bold;z-index:4;
+}
+.campo-status {
+ position:absolute;top:12px;left:0;right:0;text-align:center;
+ color:white;font-size:11px;z-index:4;
+}
+.campo-visual .campo-mensagem {
+ position:absolute;left:12%;right:12%;top:38%;
+ color:white;text-align:center;font-size:12px;
+ background:#123b2cdd;padding:12px;border-radius:8px;
+}
+/* PAINEL PROFISSIONAL ANALISAR PARTIDA */
+.analise-jogo{color:#edf5ff;background:linear-gradient(145deg,#0b1729,#101f35);border:1px solid #304765;border-radius:15px;padding:17px;margin-top:15px;box-shadow:0 12px 28px #0003}
+.analise-cabecalho h3{margin:7px 0;font-size:19px;color:#fff}
+.analise-cabecalho p{margin:8px 0 4px;font-size:15px;color:#dceaff}
+.analise-cabecalho small{color:#91a8c5}
+.analise-etiqueta{color:#42e6a4;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.analise-resumo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}
+.analise-resumo>div{padding:14px 10px;background:#142a43;border:1px solid #294866;border-radius:11px;text-align:center}
+.analise-resumo span{display:block;color:#a9bdd5;font-size:11px}
+.analise-resumo strong{display:block;margin-top:7px;color:#42e6a4;font-size:25px}
+.analise-painel-secao{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.analise-metrica{padding:11px;background:#14243a;border:1px solid #293f5b;border-radius:9px;min-width:0}
+.analise-metrica-topo{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.analise-metrica-topo span{color:#d0dced;font-size:11px}
+.analise-metrica-topo strong{color:#42e6a4;font-size:13px;white-space:nowrap}
+.analise-barra-fundo{height:7px;overflow:hidden;border-radius:20px;background:#263b53}
+.analise-barra-valor{height:100%;border-radius:20px;background:linear-gradient(90deg,#087e61,#42e6a4);transition:width .5s ease}
+.analise-times-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.analise-time-card{min-width:0;padding:13px;background:#14243a;border:1px solid #2b4562;border-radius:11px}
+.analise-time-card h5{margin:0 0 12px;color:#fff;font-size:13px;overflow-wrap:anywhere}
+.analise-time-numero{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.analise-time-numero strong{color:#42e6a4;font-size:25px}
+.analise-time-numero span{color:#a9bdd5;font-size:10px}
+.analise-time-detalhe{display:flex;justify-content:space-between;gap:7px;padding:8px 0;border-top:1px solid #2a3e56;font-size:10px}
+.analise-time-detalhe span{color:#a9bdd5}
+.analise-time-detalhe strong{color:#fff;text-align:right}
+.analise-placares{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.analise-placar{padding:12px 4px;background:#142a43;border:1px solid #31516d;border-radius:9px;text-align:center}
+.analise-placar strong{display:block;color:#fff;font-size:15px}
+.analise-placar span{display:block;margin-top:6px;color:#42e6a4;font-size:11px;font-weight:bold}
+.analise-confiabilidade{margin-top:17px;padding:13px;background:#192d45;border:1px solid #35516e;border-radius:11px}
+.analise-confiabilidade-topo{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:9px;font-size:12px}
+.analise-confiabilidade-topo span{color:#42e6a4;font-weight:bold}
+.analise-confiabilidade p,.analise-nota{color:#aebfd5;font-size:10px;line-height:1.6}
+.analise-nota{margin-top:12px}
+.analise-acoes{margin-top:15px}
+.analise-acoes button{width:100%}
+.analise-carregando{color:#42e6a4;text-align:center;padding:20px}
+.analise-erro{padding:14px;background:#3b1e2a;border:1px solid #874052;border-radius:10px;color:#fff}
+@media(max-width:480px){.analise-jogo{padding:12px}.analise-painel-secao{grid-template-columns:1fr}.analise-placares{grid-template-columns:repeat(3,minmax(0,1fr))}.analise-time-card{padding:10px}.analise-time-detalhe{font-size:9px}}
+
 </style>
+
+<style>
+.botao-ao-vivo {
+  display:block;
+  width:100%;
+  margin-top:13px;
+  background:linear-gradient(110deg,#087e61,#16b981);
+  color:white;
+  border:1px solid #35e5a0;
+  padding:14px;
+  border-radius:11px;
+  font-size:13px;
+  font-weight:800;
+}
+.painel-ao-vivo {
+  margin-top:12px;
+  padding:13px;
+  background:#0b1729;
+  border:1px solid #285344;
+  border-radius:13px;
+}
+.painel-ao-vivo[hidden] {display:none}
+.cabecalho-estatisticas {
+  color:#42e6a4;
+  font-weight:900;
+  font-size:14px;
+  margin:5px 0 12px;
+}
+.campo-tatico {
+  position:relative;
+  background:linear-gradient(145deg,#14643c,#0b482d);
+  border:2px solid #8bd5a3;
+  border-radius:9px;
+  min-height:155px;
+  margin-bottom:15px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+.campo-tatico:before {
+  content:'';
+  position:absolute;
+  width:1px;
+  height:100%;
+  background:#a9dbb4;
+}
+.campo-tatico:after {
+  content:'';
+  position:absolute;
+  width:65px;
+  height:65px;
+  border:1px solid #a9dbb4;
+  border-radius:50%;
+}
+.campo-mensagem {
+  z-index:2;
+  max-width:85%;
+  padding:8px;
+  text-align:center;
+  color:white;
+  background:#0b482dcc;
+  border-radius:7px;
+  font-size:10px;
+  line-height:1.5;
+}
+.estatistica-linha {
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:6px;
+  padding:11px 8px;
+  margin:6px 0;
+  background:#14243a;
+  border:1px solid #263b56;
+  border-radius:8px;
+  font-size:12px;
+}
+.estatistica-linha strong:first-child {color:#42e6a4}
+.estatistica-linha strong:last-child {
+  color:#70b4ff;
+  text-align:right;
+}
+.estatistica-linha span {
+  text-align:center;
+  color:#c4d2e5;
+  font-size:11px;
+}
+.estatistica-aviso {
+  color:#aebfd5;
+  font-size:11px;
+  line-height:1.6;
+  padding:10px;
+  background:#192a40;
+  border-radius:8px;
+  margin-top:10px;
+}
+.estatistica-horario {
+  color:#8da2bd;
+  font-size:10px;
+  margin-top:10px;
+}
+</style>
+
+
+<style id="casa-pro-design">
+:root {
+  --bg:#070d19;
+  --panel:#101c30;
+  --line:#263b58;
+  --green:#39e6a3;
+  --blue:#55a4ff;
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% -15%,#18365b 0%,transparent 48%),
+    #070d19;
+  color:#f3f7ff;
+}
+header {
+  background:linear-gradient(120deg,#102b4c,#10182b 65%,#092c2b);
+  border-bottom:1px solid #294968;
+  padding:30px 18px;
+}
+.brand {
+  font-size:25px;
+  letter-spacing:2px;
+}
+main {max-width:960px}
+h2 {
+  font-size:17px;
+  letter-spacing:.3px;
+  margin-top:29px;
+}
+.card,.panel,.match {
+  background:linear-gradient(145deg,#14243b,#0e192b);
+  border:1px solid #2a405e;
+  box-shadow:0 8px 25px #00000024;
+}
+.card {
+  transition:transform .2s,border-color .2s;
+}
+.card:hover {transform:translateY(-2px);border-color:#39e6a3}
+.card strong {font-variant-numeric:tabular-nums}
+button {
+  transition:filter .2s,transform .2s;
+}
+button:hover {filter:brightness(1.12)}
+button:active {transform:scale(.98)}
+input:focus,textarea:focus {
+  outline:2px solid #3988ff88;
+  border-color:#3988ff;
+}
+.match {
+  border-radius:17px;
+  padding:18px;
+}
+.analise-jogo {
+  background:linear-gradient(145deg,#0c1a2e,#101f35);
+  border:1px solid #315174;
+  box-shadow:inset 0 1px #ffffff08;
+}
+.analise-jogo h3 {
+  color:#42e6a4;
+  font-size:19px;
+}
+.analise-linha {
+  display:block;
+  padding:12px;
+  background:#14243a;
+}
+.analise-grafico-topo {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.analise-grafico-topo strong {
+  color:#42e6a4;
+  font-size:14px;
+}
+.barra-fundo {
+  height:7px;
+  background:#263951;
+  border-radius:20px;
+  overflow:hidden;
+  margin-top:10px;
+}
+.barra-valor {
+  height:100%;
+  border-radius:20px;
+  background:linear-gradient(90deg,#168b70,#42e6a4);
+  box-shadow:0 0 12px #39e6a355;
+  transition:width .5s ease;
+}
+.analise-gols > div {
+  background:linear-gradient(145deg,#193653,#12253a);
+}
+.analise-aviso {
+  border:1px solid #344b69;
+  line-height:1.8;
+}
+.estatistica-linha {
+  background:#14243a;
+  border-color:#30445e;
+}
+footer {
+  border-top:1px solid #253a54;
+}
+@media(max-width:480px) {
+  header {padding:23px 15px}
+  .brand {font-size:22px}
+  .match {padding:13px}
+  .analise-grafico-topo span {font-size:11px}
+}
+</style>
+
 </head>
 <body>
 <header>
@@ -263,15 +572,42 @@ function renderizar(){
  const busca = $('busca');
  const termo = (busca ? busca.value : '').toLowerCase();
 
- const filtrados = lista.filter(j =>
-  (String(j.casa||'')+' '+String(j.fora||'')+' '+String(j.campeonato||''))
-  .toLowerCase().includes(termo)
- );
+ const agora = Date.now();
+ const hoje = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Fortaleza',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+ const filtrados = lista.filter(j => {
+  const fim = j.finalizadoEm ? new Date(j.finalizadoEm).getTime() : 0;
+  const aindaVisivel = j.status !== 'Finalizado' ||
+    !fim || (agora - fim) < 120000;
+
+  return String(j.data || '').slice(0, 10) === hoje &&
+   aindaVisivel &&
+   (String(j.casa||'')+' '+String(j.fora||'')+' '+String(j.campeonato||''))
+   .toLowerCase().includes(termo);
+ });
 
  filtrados.sort((a,b)=>
   (a.data||'').localeCompare(b.data||'') ||
   (a.hora||'').localeCompare(b.hora||'')
  );
+
+ const paineisPreservados = {};
+ document.querySelectorAll('.painel-ao-vivo').forEach(p => {
+   if (!p.hidden) paineisPreservados[p.id] = p.innerHTML;
+ });
+
+ // Preserva as análises abertas durante a atualização dos jogos.
+ const analisesPreservadas = {};
+ document.querySelectorAll('.analise-jogo').forEach(p => {
+   analisesPreservadas[p.id] = {
+     conteudo: p.innerHTML,
+     oculto: p.hidden
+   };
+ });
 
  $('jogos').innerHTML = filtrados.length
  ? filtrados.map(j => {
@@ -340,12 +676,40 @@ function renderizar(){
       </button>
      </div>
 
+     ${situacao ? `
+       <button class="botao-ao-vivo"
+         onclick="alternarAoVivo('${encodeURIComponent(j.id)}')">
+         ⚽ Acompanhar partida ao vivo
+       </button>
+       <div id="ao-vivo-${encodeURIComponent(j.id)}"
+         class="painel-ao-vivo" hidden>
+         <div class="carregando-ao-vivo">Carregando estatísticas...</div>
+       </div>
+     ` : ''}
+
      <div id="analise-${encodeURIComponent(j.id)}"
       class="analise-jogo" hidden></div>
     </div>
    `;
  }).join('')
  : '<div class="empty">Nenhuma partida encontrada.</div>';
+
+ Object.entries(paineisPreservados).forEach(([id, conteudo]) => {
+   const painel = document.getElementById(id);
+   if (painel) {
+     painel.innerHTML = conteudo;
+     painel.hidden = false;
+   }
+ });
+
+ // Restaura as análises abertas ou fechadas.
+ Object.entries(analisesPreservadas).forEach(([id, estado]) => {
+   const painel = document.getElementById(id);
+   if (painel) {
+     painel.innerHTML = estado.conteudo;
+     painel.hidden = estado.oculto;
+   }
+ });
 }
 
 async function atualizar(){
@@ -418,68 +782,406 @@ atualizarCronometros();
 async function analisar(id) {
   const painel = document.getElementById('analise-' + id);
   if (!painel) return;
+
   painel.hidden = false;
-  painel.innerHTML = '<p>Calculando análise estatística...</p>';
+  painel.innerHTML = '<p class="analise-carregando">Calculando análise...</p>';
 
   try {
-    const r = await fetch('/api/jogos/' + id + '/analise');
+    const r = await fetch('/api/jogos/' + encodeURIComponent(id) + '/analise');
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Falha na análise');
 
-    const linha = (nome, valor) =>
-      `<div class="analise-linha"><span>${nome}</span><strong>${valor}%</strong></div>`;
+    const pct = v => Math.max(0, Math.min(100, Number(v) || 0));
+    const fmt = v => v == null ? 'Sem dados' : Number(v).toFixed(2);
+
+    const linha = (nome, valor) => {
+      const n = pct(valor);
+      return `
+        <div class="analise-metrica">
+          <div class="analise-metrica-topo">
+            <span>${nome}</span><strong>${n.toFixed(1)}%</strong>
+          </div>
+          <div class="analise-barra-fundo">
+            <div class="analise-barra-valor" style="width:${n}%"></div>
+          </div>
+        </div>`;
+    };
+
+    const casa = d.estatisticas?.casa || {};
+    const fora = d.estatisticas?.fora || {};
+
+    const time = (nome, s) => `
+      <div class="analise-time-card">
+        <h5>${esc(nome)}</h5>
+        <div class="analise-time-numero">
+          <strong>${s.jogosRecentes ?? 0}</strong>
+          <span>jogos históricos</span>
+        </div>
+        <div class="analise-time-detalhe">
+          <span>Gols marcados por jogo</span>
+          <strong>${fmt(s.golsMarcadosMedia)}</strong>
+        </div>
+        <div class="analise-time-detalhe">
+          <span>Gols sofridos por jogo</span>
+          <strong>${fmt(s.golsSofridosMedia)}</strong>
+        </div>
+      </div>`;
+
+    const placares = Array.isArray(d.placares) ? d.placares : [];
 
     painel.innerHTML = `
-      <h3>📊 Análise estatística</h3>
-      <p><strong>${esc(d.casa)}</strong> x <strong>${esc(d.fora)}</strong></p>
-
-      <h4>Probabilidade de resultado</h4>
-      <div class="analise-secao">
-        ${linha('Vitória da casa',d.vitoriaCasa)}
-        ${linha('Empate',d.empate)}
-        ${linha('Vitória visitante',d.vitoriaFora)}
+      <div class="analise-cabecalho">
+        <span class="analise-etiqueta">ESTUDO ESTATÍSTICO</span>
+        <h3>📊 Análise da partida</h3>
+        <p><strong>${esc(d.casa)}</strong> × <strong>${esc(d.fora)}</strong></p>
+        <small>${esc(d.campeonato || 'Campeonato não informado')}</small>
       </div>
 
-      <h4>Mercado de gols</h4>
-      <div class="analise-secao">
-        ${linha('Mais de 1.5 gols',d.mais15)}
-        ${linha('Menos de 1.5 gols',d.menos15)}
-        ${linha('Mais de 2.5 gols',d.mais25)}
-        ${linha('Menos de 2.5 gols',d.menos25)}
-        ${linha('Mais de 3.5 gols',d.mais35)}
-        ${linha('Menos de 3.5 gols',d.menos35)}
+      <div class="analise-resumo">
+        <div><span>Gols esperados - casa</span><strong>${fmt(d.golsEsperadosCasa)}</strong></div>
+        <div><span>Gols esperados - visitante</span><strong>${fmt(d.golsEsperadosFora)}</strong></div>
       </div>
 
-      <h4>Gols esperados</h4>
-      <div class="analise-gols">
-        <div><span>${esc(d.casa)}</span><strong>${d.golsEsperadosCasa}</strong></div>
-        <div><span>${esc(d.fora)}</span><strong>${d.golsEsperadosFora}</strong></div>
+      <h4>🏆 Probabilidade de resultado</h4>
+      <div class="analise-painel-secao">
+        ${linha('Vitória da casa', d.vitoriaCasa)}
+        ${linha('Empate', d.empate)}
+        ${linha('Vitória visitante', d.vitoriaFora)}
       </div>
 
-      <h4>Placar exato estimado</h4>
-      <div class="analise-secao">
-        ${d.placares.map(p=>linha(p.placar,p.probabilidade)).join('')}
+      <h4>⚽ Mercado de gols</h4>
+      <div class="analise-painel-secao">
+        ${linha('Mais de 0.5 gol', d.mais05)}
+        ${linha('Mais de 1.5 gols', d.mais15)}
+        ${linha('Mais de 2.5 gols', d.mais25)}
+        ${linha('Mais de 3.5 gols', d.mais35)}
+        ${linha('Ambas marcam', d.ambasMarcam)}
+        ${linha('Ambas não marcam', d.ambasNaoMarcam)}
       </div>
 
-      <div class="analise-aviso">
-        <strong>Confiabilidade: ${esc(d.confianca)}</strong><br>
-        ${d.jogosHistoricos} participações históricas.<br>
-        ${esc(d.aviso)}
+      <h4>📉 Menos gols</h4>
+      <div class="analise-painel-secao">
+        ${linha('Menos de 0.5 gol', d.menos05)}
+        ${linha('Menos de 1.5 gols', d.menos15)}
+        ${linha('Menos de 2.5 gols', d.menos25)}
+        ${linha('Menos de 3.5 gols', d.menos35)}
       </div>
 
-      <div class="actions">
-        <button class="secondary"
-          onclick="document.getElementById('analise-${id}').hidden=true">
+      <h4>📋 Desempenho histórico</h4>
+      <div class="analise-times-grid">
+        ${time(d.casa, casa)}
+        ${time(d.fora, fora)}
+      </div>
+
+      <h4>🎯 Placares exatos estimados</h4>
+      <div class="analise-placares">
+        ${placares.length ? placares.map(p => `
+          <div class="analise-placar">
+            <strong>${esc(p.placar)}</strong>
+            <span>${Number(p.probabilidade).toFixed(1)}%</span>
+          </div>`).join('') : '<p>Sem placares disponíveis.</p>'}
+      </div>
+
+      <div class="analise-confiabilidade">
+        <div class="analise-confiabilidade-topo">
+          <strong>Confiabilidade</strong>
+          <span>${esc(d.confianca || 'Não definida')}</span>
+        </div>
+        <div class="analise-time-detalhe">
+          <span>Jogos históricos considerados</span>
+          <strong>${d.jogosHistoricos ?? 0}</strong>
+        </div>
+        <div class="analise-time-detalhe">
+          <span>Jogos do mesmo campeonato</span>
+          <strong>${d.jogosHistoricosLiga ?? 0}</strong>
+        </div>
+        <div class="analise-time-detalhe">
+          <span>Base utilizada</span>
+          <strong>${esc(d.fonteBase || 'Histórico disponível')}</strong>
+        </div>
+        <p>${esc(d.aviso || 'Estimativa estatística sem garantia de resultado.')}</p>
+      </div>
+
+      <p class="analise-nota">
+        Estimativas matemáticas baseadas nos resultados históricos disponíveis.
+        Não representam garantia de resultado.
+      </p>
+      <div class="analise-acoes">
+        <button class="secondary" onclick="document.getElementById('analise-${id}').hidden=true">
           Fechar análise
         </button>
-      </div>
-    `;
-
-  } catch(e) {
-    painel.innerHTML = '<p>' + esc(e.message) + '</p>';
+      </div>`;
+  await carregarComplementosAnalise(id, painel);
+  } catch (e) {
+    painel.innerHTML = '<div class="analise-erro"><strong>Erro na análise</strong><p>' +
+      esc(e.message) + '</p></div>';
   }
 }
 
+
+
+async function carregarComplementosAnalise(id, painel) {
+  try {
+    const r = await fetch('/api/jogos/' + encodeURIComponent(id) + '/detalhes-analise');
+    const d = await r.json();
+    if (!painel) return;
+    let h = '<section class="analise-complementar"><h4>📊 Estatísticas detalhadas</h4>';
+    h += '<p>' + esc(d.mensagem || 'Dados da ESPN') + '</p>';
+    for (const e of (d.equipes || [])) {
+      h += '<h4>' + esc(e.nome) + '</h4>';
+      for (const x of (e.estatisticas || [])) {
+        h += '<div class="analise-time-detalhe"><span>' + esc(traduzirEstatistica(x.nome)) + '</span><strong>' + esc(x.valor) + '</strong></div>';
+      }
+    }
+    h += '<h4>⚽ Gols e autores</h4>';
+    for (const g of (d.gols || [])) {
+      h += '<p>' + esc(g.equipe) + ' — ' + esc((g.jogadores || []).join(', ') || g.descricao) + '</p>';
+    }
+    if (!(d.gols || []).length) h += '<p>Autores dos gols não disponíveis.</p>';
+    h += '<h4>👥 Jogadores</h4>';
+    for (const j of (d.jogadores || [])) h += '<p>' + esc(j.nome) + ' — ' + esc(j.equipe) + '</p>';
+    if (!(d.jogadores || []).length) h += '<p>Dados individuais não disponíveis.</p>';
+    h += '</section>';
+    painel.insertAdjacentHTML('beforeend', h);
+  } catch (e) {
+    painel.insertAdjacentHTML('beforeend', '<p>Estatísticas complementares indisponíveis.</p>');
+  }
+}
+
+// ACOMPANHAMENTO EXPANSIVEL DAS PARTIDAS
+const temporizadoresAoVivo = {};
+
+
+function alternarAoVivo(id) {
+  const painel = document.getElementById('ao-vivo-' + id);
+  if (!painel) return;
+
+  if (!painel.hidden) {
+    painel.hidden = true;
+    clearInterval(temporizadoresAoVivo[id]);
+    delete temporizadoresAoVivo[id];
+    return;
+  }
+
+  painel.hidden = false;
+  consultarEstatisticasAoVivo(id);
+
+  clearInterval(temporizadoresAoVivo[id]);
+  temporizadoresAoVivo[id] = setInterval(() => {
+    const atual = document.getElementById('ao-vivo-' + id);
+    if (atual && !atual.hidden) consultarEstatisticasAoVivo(id);
+  }, 30000);
+}
+
+
+
+function traduzirEstatistica(nome) {
+  const original = String(nome || '').trim();
+  const n = original
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+  const mapa = {
+    foulscommitted: 'Faltas cometidas',
+    totalfouls: 'Faltas',
+    yellowcards: 'Cartões amarelos',
+    redcards: 'Cartões vermelhos',
+    offsides: 'Impedimentos',
+    woncorners: 'Escanteios',
+    corners: 'Escanteios',
+    saves: 'Defesas do goleiro',
+    possessionpct: 'Posse de bola',
+    possession: 'Posse de bola',
+    totalshots: 'Finalizações',
+    shotsontarget: 'Finalizações no alvo',
+    shotpct: 'Precisão das finalizações',
+    penaltykickgoals: 'Gols de pênalti',
+    penaltykickshots: 'Cobranças de pênalti',
+    penaltykickmisses: 'Pênaltis perdidos',
+    penaltysaves: 'Pênaltis defendidos',
+    accuratepasses: 'Passes certos',
+    totalpasses: 'Passes',
+    passpct: 'Precisão dos passes',
+    accuratecrosses: 'Cruzamentos certos',
+    totalcrosses: 'Cruzamentos',
+    crosspct: 'Precisão dos cruzamentos',
+    totallongballs: 'Bolas longas',
+    accuratelongballs: 'Bolas longas certas',
+    longballpct: 'Precisão das bolas longas',
+    blockedshots: 'Chutes bloqueados',
+    effectivetackles: 'Desarmes certos',
+    totaltackles: 'Desarmes',
+    tacklepct: 'Precisão dos desarmes',
+    interceptions: 'Interceptações',
+    effectiveclearance: 'Cortes',
+    totalclearance: 'Cortes',
+    clearances: 'Cortes',
+    goals: 'Gols',
+    assists: 'Assistências',
+    attacks: 'Ataques',
+    dangerousattacks: 'Ataques perigosos',
+    touches: 'Toques na bola',
+    bigchances: 'Grandes chances',
+    hitwoodwork: 'Bolas na trave',
+    duelswon: 'Disputas de bola vencidas',
+    aerialswon: 'Disputas pelo alto vencidas',
+    dribbles: 'Dribles',
+    recoveries: 'Recuperações de bola',
+    tackles: 'Desarmes',
+    crosses: 'Cruzamentos',
+    longballs: 'Bolas longas',
+    throughballs: 'Enfiadas de bola',
+    passes: 'Passes'
+  };
+
+  if (mapa[n]) return mapa[n];
+
+  return original
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b[a-z]/g, letra => letra.toUpperCase());
+}
+
+function renderizarCampo(dados) {
+  const equipes = dados?.equipes || [];
+  const casa = equipes[0];
+  const fora = equipes[1];
+
+  const jogadores = equipes.flatMap((equipe, indice) =>
+    (equipe?.jogadores || []).map(j => ({
+      ...j,
+      equipe: indice
+    }))
+  );
+
+  const comPosicao = jogadores.filter(j => {
+    const x = Number(j.x ?? j.posicaoX ?? j.coordenadas?.x);
+    const y = Number(j.y ?? j.posicaoY ?? j.coordenadas?.y);
+    return Number.isFinite(x) && Number.isFinite(y) &&
+           x >= 0 && x <= 100 && y >= 0 && y <= 100;
+  });
+
+  const pontos = comPosicao.map(j => {
+    const x = Number(j.x ?? j.posicaoX ?? j.coordenadas.x);
+    const y = Number(j.y ?? j.posicaoY ?? j.coordenadas.y);
+    const nome = esc(j.nome || j.name || j.numero || 'Jogador');
+    return `<span class="jogador-campo equipe-${j.equipe}"
+      style="left:${x}%;top:${y}%"
+      title="${nome}">${esc(j.numero || j.number || '•')}</span>`;
+  }).join('');
+
+  return `
+    <div class="campo-tatico campo-visual">
+      <div class="campo-linha-meio"></div>
+      <div class="campo-circulo-meio"></div>
+      <div class="campo-area esquerda"></div>
+      <div class="campo-area direita"></div>
+      <div class="campo-gol esquerda"></div>
+      <div class="campo-gol direita"></div>
+      ${pontos}
+      <div class="campo-legenda">
+        <span>${esc(casa?.nome || 'Mandante')}</span>
+        <span>${esc(fora?.nome || 'Visitante')}</span>
+      </div>
+      ${comPosicao.length
+        ? `<div class="campo-status">Posições recebidas: ${comPosicao.length} jogadores</div>`
+        : `<div class="campo-mensagem">
+            ⚽ CAMPO TÁTICO<br>
+            A ESPN não forneceu coordenadas de jogadores nesta partida.
+            <br>O campo está pronto para receber posições reais.
+          </div>`}
+    </div>`;
+}
+
+async function consultarEstatisticasAoVivo(id) {
+  const painel = document.getElementById('ao-vivo-' + id);
+  if (!painel || painel.hidden) return;
+
+  try {
+    const resposta = await fetch('/api/jogos/' + id + '/ao-vivo');
+    const dados = await resposta.json();
+
+    const painelAtual = document.getElementById('ao-vivo-' + id);
+    if (!painelAtual || painelAtual.hidden) return;
+
+    if (!resposta.ok) throw new Error(dados.erro || 'Erro na consulta');
+
+    if (!dados.disponivel) {
+      painel.innerHTML = `
+        <div class="cabecalho-estatisticas">📊 ESTATÍSTICAS DA PARTIDA</div>
+        ${renderizarCampo(dados)}
+        <div class="estatistica-aviso">
+          ${esc(dados.mensagem || 'Estatisticas ainda indisponiveis.')}
+          <br>Nova consulta automática em 30 segundos.
+        </div>
+      `;
+      return;
+    }
+
+    const equipes = dados.equipes || [];
+    const casa = equipes[0];
+    const fora = equipes[1];
+
+    const mapaCasa = new Map(
+      (casa?.estatisticas || []).map(x => [traduzirEstatistica(x.nome), x.valor])
+    );
+    const mapaFora = new Map(
+      (fora?.estatisticas || []).map(x => [traduzirEstatistica(x.nome), x.valor])
+    );
+
+    const nomes = [...new Set([
+      ...mapaCasa.keys(),
+      ...mapaFora.keys()
+    ])];
+
+    const linhas = nomes.map(nome => `
+      <div class="estatistica-linha">
+        <strong>${esc(mapaCasa.get(nome) ?? '—')}</strong>
+        <span>${esc(traduzirEstatistica(nome))}</span>
+        <strong>${esc(mapaFora.get(nome) ?? '—')}</strong>
+      </div>
+    `).join('');
+
+    painel.innerHTML = `
+      <div class="cabecalho-estatisticas">
+        📊 ESTATÍSTICAS EM TEMPO REAL
+      </div>
+
+      ${renderizarCampo(dados)}
+
+      <div class="estatistica-aviso">
+        <strong>${esc(casa?.nome || 'Casa')}</strong>
+        <span style="float:right"><strong>${esc(fora?.nome || 'Visitante')}</strong></span>
+      </div>
+
+      ${linhas || '<div class="estatistica-aviso">Nenhuma estatística detalhada recebida.</div>'}
+
+      <div class="estatistica-horario">
+        Fonte: ESPN · Consulta: ${dados.atualizadoEm
+          ? new Date(dados.atualizadoEm).toLocaleTimeString('pt-BR')
+          : 'agora'}.
+        Atualização automática a cada 30 segundos.
+      </div>
+    `;
+
+  } catch (erro) {
+    painel.innerHTML = `
+      <div class="estatistica-aviso">
+        ${esc(erro.message)}. Tentaremos novamente automaticamente.
+      </div>
+    `;
+  }
+}
+
+
+if (!window.casaLimpezaFinalizados) {
+  window.casaLimpezaFinalizados = setInterval(() => {
+    if (typeof renderizar === 'function') renderizar();
+  }, 5000);
+}
 </script>
 
 <style>
