@@ -45,7 +45,41 @@ label{font-size:12px;color:#b6c6da}
 .gridform{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .gridform .full{grid-column:1/-1}
 footer{text-align:center;padding:28px;color:#657b96;font-size:11px}
-@media(max-width:480px){main{padding:13px}.cards{grid-template-columns:repeat(2,1fr)}.card{padding:12px}.card strong{font-size:23px}.teams{font-size:13px}}
+
+.analise-grade {
+  margin: 20px 0;
+  padding: 14px;
+  background: linear-gradient(145deg,#10233a,#0d1b2e);
+  border: 1px solid #304b69;
+  border-radius: 13px;
+}
+.analise-grade-titulo {
+  color: #55e6ae;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .5px;
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #304761;
+}
+.analise-grade-descricao {
+  color: #91a8c5;
+  font-size: 11px;
+  margin: 0 0 13px;
+}
+.analise-grade .analise-metrica {
+  padding: 12px;
+  background: #172a42;
+  border: 1px solid #304863;
+  border-radius: 10px;
+}
+.analise-grade .analise-metrica-topo span {
+  font-size: 12px;
+}
+.analise-grade .analise-metrica-topo strong {
+  font-size: 14px;
+}
+\n@media(max-width:480px){main{padding:13px}.cards{grid-template-columns:repeat(2,1fr)}.card{padding:12px}.card strong{font-size:23px}.teams{font-size:13px}}
 
 /* PAINEL ORGANIZADO */
 .match {
@@ -849,11 +883,41 @@ async function analisar(id) {
         ${linha('Vitória visitante', d.vitoriaFora)}
       </div>
 
-      <h4>⚽ Possibilidade de gols — Primeiro tempo</h4>
-      <div class="analise-painel-secao">
-        ${linha('Pelo menos 1 gol no primeiro tempo', d.primeiroTempoMais05)}
-        ${linha('Pelo menos 2 gols no primeiro tempo', d.primeiroTempoMais15)}
-      </div>
+      <section class="analise-grade">
+        <div class="analise-grade-titulo">
+          ⚽ GOLS NO PRIMEIRO TEMPO
+        </div>
+        <p class="analise-grade-descricao">
+          Probabilidades estimadas para os primeiros 45 minutos
+        </p>
+        <div class="analise-painel-secao">
+          ${linha('Mais de 0.5 gol', d.primeiroTempoMais05)}
+          ${linha('Menos de 0.5 gol', d.primeiroTempoMenos05)}
+          ${linha('Mais de 1.5 gols', d.primeiroTempoMais15)}
+          ${linha('Menos de 1.5 gols', d.primeiroTempoMenos15)}
+        </div>
+      </section>
+
+      <section class="analise-grade">
+        <div class="analise-grade-titulo">
+          ⚽ GOLS NO TEMPO COMPLETO
+        </div>
+        <p class="analise-grade-descricao">
+          Probabilidades estimadas para os 90 minutos
+        </p>
+        <div class="analise-painel-secao">
+          ${linha('Mais de 0.5 gol', d.mais05)}
+          ${linha('Menos de 0.5 gol', d.menos05)}
+          ${linha('Mais de 1.5 gols', d.mais15)}
+          ${linha('Menos de 1.5 gols', d.menos15)}
+          ${linha('Mais de 2.5 gols', d.mais25)}
+          ${linha('Menos de 2.5 gols', d.menos25)}
+          ${linha('Mais de 3.5 gols', d.mais35)}
+          ${linha('Menos de 3.5 gols', d.menos35)}
+          ${linha('Ambas marcam', d.ambasMarcam)}
+          ${linha('Ambas não marcam', d.ambasNaoMarcam)}
+        </div>
+      </section>
 
       <h4>📋 Desempenho histórico</h4>
       <div class="analise-times-grid">

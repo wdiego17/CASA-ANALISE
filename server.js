@@ -401,11 +401,20 @@ function calcularAnalise(jogo) {
 
   const pct = n => Number((n * 100).toFixed(1));
 
-  // Estimativa do primeiro tempo: 45% dos gols esperados
+  // Estimativa independente do primeiro tempo
+  // Modelo considera 45% dos gols esperados na primeira etapa.
   const lambdaPrimeiroTempo = (lambdaCasa + lambdaFora) * 0.45;
-  const primeiroTempoMais05 = 1 - Math.exp(-lambdaPrimeiroTempo);
-  const primeiroTempoMais15 =
-    1 - Math.exp(-lambdaPrimeiroTempo) * (1 + lambdaPrimeiroTempo);
+
+  function probPeloMenos(lambda, minimo) {
+    let acumulada = 0;
+    for (let i = 0; i < minimo; i++) {
+      acumulada += poissonLocal(lambda, i);
+    }
+    return Math.max(0, Math.min(1, 1 - acumulada));
+  }
+
+  const primeiroTempoMais05 = probPeloMenos(lambdaPrimeiroTempo, 1);
+  const primeiroTempoMais15 = probPeloMenos(lambdaPrimeiroTempo, 2);
 
   placares.sort((a,b) => b.prob - a.prob);
 
@@ -448,7 +457,9 @@ function calcularAnalise(jogo) {
     menos05: pct(1 - probMais05),
 
     primeiroTempoMais05: pct(primeiroTempoMais05),
+    primeiroTempoMenos05: pct(1 - primeiroTempoMais05),
     primeiroTempoMais15: pct(primeiroTempoMais15),
+    primeiroTempoMenos15: pct(1 - primeiroTempoMais15),
 
     placares: placares.slice(0,5).map(p => ({
       placar: p.placar,
