@@ -849,22 +849,10 @@ async function analisar(id) {
         ${linha('Vitória visitante', d.vitoriaFora)}
       </div>
 
-      <h4>⚽ Mercado de gols</h4>
+      <h4>⚽ Possibilidade de gols — Primeiro tempo</h4>
       <div class="analise-painel-secao">
-        ${linha('Mais de 0.5 gol', d.mais05)}
-        ${linha('Mais de 1.5 gols', d.mais15)}
-        ${linha('Mais de 2.5 gols', d.mais25)}
-        ${linha('Mais de 3.5 gols', d.mais35)}
-        ${linha('Ambas marcam', d.ambasMarcam)}
-        ${linha('Ambas não marcam', d.ambasNaoMarcam)}
-      </div>
-
-      <h4>📉 Menos gols</h4>
-      <div class="analise-painel-secao">
-        ${linha('Menos de 0.5 gol', d.menos05)}
-        ${linha('Menos de 1.5 gols', d.menos15)}
-        ${linha('Menos de 2.5 gols', d.menos25)}
-        ${linha('Menos de 3.5 gols', d.menos35)}
+        ${linha('Pelo menos 1 gol no primeiro tempo', d.primeiroTempoMais05)}
+        ${linha('Pelo menos 2 gols no primeiro tempo', d.primeiroTempoMais15)}
       </div>
 
       <h4>📋 Desempenho histórico</h4>
@@ -930,17 +918,10 @@ async function carregarComplementosAnalise(id, painel) {
     for (const e of (d.equipes || [])) {
       h += '<h4>' + esc(e.nome) + '</h4>';
       for (const x of (e.estatisticas || [])) {
+        if (/cart[aã]o|yellow.?card|red.?card|cart[aã]o amarelo|cart[aã]o vermelho/i.test(x.nome || '')) continue;
         h += '<div class="analise-time-detalhe"><span>' + esc(traduzirEstatistica(x.nome)) + '</span><strong>' + esc(x.valor) + '</strong></div>';
       }
     }
-    h += '<h4>⚽ Gols e autores</h4>';
-    for (const g of (d.gols || [])) {
-      h += '<p>' + esc(g.equipe) + ' — ' + esc((g.jogadores || []).join(', ') || g.descricao) + '</p>';
-    }
-    if (!(d.gols || []).length) h += '<p>Autores dos gols não disponíveis.</p>';
-    h += '<h4>👥 Jogadores</h4>';
-    for (const j of (d.jogadores || [])) h += '<p>' + esc(j.nome) + ' — ' + esc(j.equipe) + '</p>';
-    if (!(d.jogadores || []).length) h += '<p>Dados individuais não disponíveis.</p>';
     h += '</section>';
     painel.insertAdjacentHTML('beforeend', h);
   } catch (e) {

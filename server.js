@@ -401,6 +401,12 @@ function calcularAnalise(jogo) {
 
   const pct = n => Number((n * 100).toFixed(1));
 
+  // Estimativa do primeiro tempo: 45% dos gols esperados
+  const lambdaPrimeiroTempo = (lambdaCasa + lambdaFora) * 0.45;
+  const primeiroTempoMais05 = 1 - Math.exp(-lambdaPrimeiroTempo);
+  const primeiroTempoMais15 =
+    1 - Math.exp(-lambdaPrimeiroTempo) * (1 + lambdaPrimeiroTempo);
+
   placares.sort((a,b) => b.prob - a.prob);
 
   const amostraMinima = Math.min(casa.jogos, fora.jogos);
@@ -440,6 +446,9 @@ function calcularAnalise(jogo) {
     ambasNaoMarcam: pct(1 - probAmbasMarcam),
     mais05: pct(probMais05),
     menos05: pct(1 - probMais05),
+
+    primeiroTempoMais05: pct(primeiroTempoMais05),
+    primeiroTempoMais15: pct(primeiroTempoMais15),
 
     placares: placares.slice(0,5).map(p => ({
       placar: p.placar,
